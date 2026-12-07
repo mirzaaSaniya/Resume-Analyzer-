@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ResumeIQ — Smart Resume Analyzer &amp; Improver</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="navbar">
+    <div class="container nav-inner">
+      <div class="brand">
+        <span class="brand-badge">IQ</span>
+        <div>
+          <h1>ResumeIQ</h1>
+          <p>Field-Focused ATS Analyzer &amp; Enhancer</p>
+        </div>
+      </div>
+      <div class="nav-actions">
+        <button id="loadSampleBtn" class="btn btn-ghost" type="button">Load Sample Resume</button>
+        <button id="clearAllBtn" class="btn btn-outline" type="button">Clear</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-grid">
+    <!-- Left Column: Role Selection + Resume Input -->
+    <section class="panel input-panel">
+      <div class="step-block">
+        <div class="step-header">
+          <span class="step-num">1</span>
+          <div>
+            <h2>Select Your Intended Career Field</h2>
+            <p class="muted">Scoring weights, keywords, and section checks adapt to your chosen role.</p>
+          </div>
+        </div>
+
+        <div class="role-grid" id="roleGrid" role="radiogroup" aria-label="Target Career Field">
+          <button type="button" class="role-card active" data-role="software_engineer">
+            <span class="role-title">Software Engineer</span>
+            <span class="role-sub">Backend, APIs, DSA, System Design</span>
+          </button>
+          <button type="button" class="role-card" data-role="frontend_developer">
+            <span class="role-title">Frontend Developer</span>
+            <span class="role-sub">HTML, CSS, JS, React, UI/UX</span>
+          </button>
+          <button type="button" class="role-card" data-role="data_analyst">
+            <span class="role-title">Data Analyst</span>
+            <span class="role-sub">SQL, Python, Excel, BI, Statistics</span>
+          </button>
+          <button type="button" class="role-card" data-role="ui_ux_designer">
+            <span class="role-title">UI/UX Designer</span>
+            <span class="role-sub">Figma, Wireframes, Research, Prototyping</span>
+          </button>
+          <button type="button" class="role-card" data-role="product_manager">
+            <span class="role-title">Product Manager</span>
+            <span class="role-sub">Roadmaps, KPIs, Agile, Strategy</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="step-block">
+        <div class="step-header">
+          <span class="step-num">2</span>
+          <div>
+            <h2>Insert Your Resume</h2>
+            <p class="muted">Paste your resume content below or upload a plain text (<code>.txt</code> / <code>.md</code>) file.</p>
+          </div>
+        </div>
+
+        <div class="toolbar">
+          <label class="file-upload-btn" for="resumeFile">
+            Upload .txt / .md File
+            <input type="file" id="resumeFile" accept=".txt,.md" hidden />
+          </label>
+          <span class="stats-pill" id="liveStats">0 words &bull; 0 chars</span>
+        </div>
+
+        <textarea
+          id="resumeInput"
+          rows="16"
+          placeholder="Paste your full resume text here (Contact Info, Summary, Skills, Experience, Projects, Education)..."
+        ></textarea>
+
+        <div class="cta-row">
+          <button id="analyzeBtn" class="btn btn-primary btn-lg" type="button">
+            Analyze Resume for <span id="selectedRoleLabel">Software Engineer</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Column: Analysis Results + On-Demand Improver -->
+    <section class="panel results-panel" id="resultsPanel">
+      <div id="emptyState" class="empty-state">
+        <div class="empty-icon">📄</div>
+        <h3>Ready to Evaluate Your Resume</h3>
+        <p class="muted">
+          Choose your target career field on the left, paste your resume, and click
+          <strong>Analyze Resume</strong> to inspect weak areas, missing keywords, and role suitability.
+        </p>
+      </div>
+
+      <div id="analysisContent" class="hidden">
+        <!-- Score + Field Verdict -->
+        <div class="score-hero">
+          <div class="gauge-wrap">
+            <svg class="gauge" viewBox="0 0 120 120">
+              <circle class="gauge-bg" cx="60" cy="60" r="52" />
+              <circle class="gauge-progress" id="gaugeCircle" cx="60" cy="60" r="52" />
+            </svg>
+            <div class="gauge-text">
+              <span id="scoreValue">0%</span>
+              <small>Match Score</small>
+            </div>
+          </div>
+
+          <div class="verdict-box">
+            <span id="verdictBadge" class="verdict-badge">Evaluating...</span>
+            <h3 id="verdictHeading">Field Suitability Verdict</h3>
+            <p id="verdictSummary" class="muted"></p>
+          </div>
+        </div>
+
+        <!-- Breakdown Metrics -->
+        <div class="metrics-grid">
+          <div class="metric-card">
+            <span class="metric-label">Field Keyword Match</span>
+            <strong id="keywordScoreText">0 / 0</strong>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">Core Sections Present</span>
+            <strong id="sectionScoreText">0 / 5</strong>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">Quantified Impact</span>
+            <strong id="impactScoreText">0 metrics</strong>
+          </div>
+        </div>
+
+        <!-- Weak Areas -->
+        <div class="result-section">
+          <h4>⚠️ Weak Areas &amp; Red Flags</h4>
+          <ul id="weakAreasList" class="issue-list"></ul>
+        </div>
+
+        <!-- Recommendations -->
+        <div class="result-section">
+          <h4>💡 Recommended Improvements</h4>
+          <ul id="recommendationsList" class="rec-list"></ul>
+        </div>
+
+        <!-- Keywords Breakdown -->
+        <div class="result-section">
+          <h4>🎯 Target Field Keywords (<span id="kwRoleName">Software Engineer</span>)</h4>
+          <div class="kw-group">
+            <span class="kw-label">Matched:</span>
+            <div id="matchedKeywords" class="tag-cloud"></div>
+          </div>
+          <div class="kw-group">
+            <span class="kw-label">Missing (High Priority):</span>
+            <div id="missingKeywords" class="tag-cloud"></div>
+          </div>
+        </div>
+
+        <!-- On-Demand Resume Improver -->
+        <div class="improve-cta-box">
+          <div>
+            <h4>Want an Upgraded Version?</h4>
+            <p class="muted">
+              Automatically strengthen weak verbs, add a tailored summary, insert metric placeholders, and integrate missing role keywords.
+            </p>
+          </div>
+          <button id="improveBtn" class="btn btn-accent" type="button">
+            ✨ Improve My Resume
+          </button>
+        </div>
+
+        <!-- Improved Output Box -->
+        <div id="improvedSection" class="improved-section hidden">
+          <div class="improved-header">
+            <h4>✅ Improved Resume Draft</h4>
+            <div class="improved-actions">
+              <button id="copyImprovedBtn" class="btn btn-outline btn-sm" type="button">Copy Text</button>
+              <button id="downloadImprovedBtn" class="btn btn-primary btn-sm" type="button">Download .txt</button>
+            </div>
+          </div>
+          <div id="changesSummary" class="changes-banner"></div>
+          <textarea id="improvedOutput" rows="16" readonly></textarea>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>
